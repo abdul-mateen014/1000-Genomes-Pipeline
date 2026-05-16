@@ -1,0 +1,64 @@
+#HDFS file ingestion
+hdfs dfs -mkdir -p /genomics_data
+hdfs dfs -put ALL.chr20.phase3_shapeit2_mvncall_integrated_v5a.20130502.genotypes.vcf /genomics_data/
+
+#Adam download
+cd ~
+wget https://repo1.maven.org/maven2/org/bdgenomics/adam/adam-distribution-spark3_2.12/1.0/adam-distribution-spark3_2.12-1.0-bin.tar.gz
+tar -xzf adam-distribution-spark3_2.12-1.0-bin.tar.gz
+mv adam-distribution-spark3_2.12-1.0 adam
+export PATH=$PATH:~/adam/bin
+
+#Converting raw data to Parquet Format
+adam-submit --master "local[*]" --driver-memory 4g -- transformGenotypes hdfs://localhost:9000/genomics_data/ALL.chr20.phase3_shapeit2_mvncall_integrated_v5a.20130502.genotypes.vcf hdfs://localhost:9000/genomics_data/genotypes.adam
+
+
+#HIVE Download and setup
+
+cd ~
+wget https://archive.apache.org/dist/hive/hive-3.1.3/apache-hive-3.1.3-bin.tar.gz
+tar -xzf apache-hive-3.1.3-bin.tar.gz
+mv apache-hive-3.1.3-bin hive
+
+#hive path setup and database initialization
+export HIVE_HOME=~/hive
+export PATH=$PATH:$HIVE_HOME/bin
+
+# Ye command Hive ke SQL engine ko pehli dafa set karti hai
+schematool -dbType derby -initSchema
+
+#spark-sql table
+
+
+CREATE TABLE genotypes_data USING PARQUET LOCATION 'hdfs://localhost:9000/genomics_data/genotypes.adam';
+
+#testing
+SELECT variant.referenceName, variant.referenceAllele, variant.alternateAllele FROM genotypes_data LIMIT 5;
+
+#zeppelin download
+cd ~
+wget https://archive.apache.org/dist/zeppelin/zeppelin-0.10.1/zeppelin-0.10.1-bin-all.tgz
+tar -xzf zeppelin-0.10.1-bin-all.tgz
+mv zeppelin-0.10.1-bin-all zeppelin
+
+
+#spark jobs
+http://localhost:4040/jobs/
+
+=======================================================
+               VIVA / DEMO EXECUTION FLOW
+=======================================================
+# Ye commands sirf tab chalani hain jab PC restart ho aur Viva shuru ho.
+# Tumhein dobara se downloading, conversion, ya adam-submit chalane ki zaroorat nahi hai.
+# Data pehle se Parquet format mein HDFS ke andar mehfooz hai.
+
+# STEP 1: HDFS aur SSH start karo (Storage ke liye)
+sudo service ssh start
+start-dfs.sh
+
+# STEP 2: Zeppelin Server start karo (Graphs ke liye)
+~/zeppelin/bin/zeppelin-daemon.sh start
+
+# STEP 3: Browser kholo
+http://localhost:8080
+

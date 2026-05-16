@@ -1,0 +1,4 @@
+Genomics Variant Calling Pipeline
+Dataset: 1000 Genomes Project (~260 TB total; use a chromosome subset ~5–20 GB)
+Tools: Apache Spark (ADAM framework) → HDFS → Apache Hive → Apache Zeppelin
+Goal: Distributed variant calling, population-level genomic analysis
